@@ -1,47 +1,55 @@
 import pandas as pd
-import pickle
+import joblib
+
 from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score
+
 from utils.features import extract_url_features
 
-# Sample dataset (replace later with Kaggle dataset)
-data = {
-    "url": [
-        "https://google.com",
-        "http://secure-login-paypal.com",
-        "https://bankofamerica.com",
-        "http://free-gift-cards.net/login"
-    ],
-    "label": [0, 1, 0, 1]   # 0 = Safe, 1 = Phishing
-}
+# Load dataset
 
-df = pd.DataFrame(data)
+df = pd.read_csv("dataset.csv")
 
-# Feature extraction
+
+# Dataset must contain:
+# url,label
+
 X = df["url"].apply(extract_url_features).tolist()
 y = df["label"]
 
-# Train-test split
+# Split
+
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.3, stratify=y
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
 )
 
+# Random Forest
 
-# Train model
-model = LogisticRegression(
-    max_iter=1000,
-    C=0.1,           # regularization
-    solver="liblinear"
+model = RandomForestClassifier(
+    n_estimators=300,
+    max_depth=15,
+    random_state=42
 )
+
 model.fit(X_train, y_train)
 
-# Evaluate
-predictions = model.predict(X_test)
-print("Accuracy:", accuracy_score(y_test, predictions))
+pred = model.predict(X_test)
 
-# Save model
-with open("phishing_model.pkl", "wb") as f:
-    pickle.dump(model, f)
+accuracy = accuracy_score(y_test, pred)
 
-print("Model saved as phishing_model.pkl")
+print("Accuracy:", accuracy)
+
+from sklearn.metrics import classification_report
+
+print(classification_report(y_test, pred))
+
+# Save
+
+joblib.dump(model, "phishing_model.pkl")
+
+print("Model Saved")
